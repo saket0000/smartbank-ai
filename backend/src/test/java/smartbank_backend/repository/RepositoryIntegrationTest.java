@@ -83,7 +83,7 @@ class RepositoryIntegrationTest {
         );
 
         assertTrue(
-                userRepository.existsByEmail(user.getEmail())
+                userRepository.existsByEmailIgnoreCase(user.getEmail())
         );
 
         assertTrue(

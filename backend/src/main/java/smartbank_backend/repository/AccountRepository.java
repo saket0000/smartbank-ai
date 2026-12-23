@@ -1,4 +1,3 @@
-
 package smartbank_backend.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,5 +18,10 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     List<Account> findByUser_IdAndStatus(
             Long userId,
             AccountStatus status
+    );
+
+    Optional<Account> findByIdAndUser_Id(
+            Long accountId,
+            Long userId
     );
 }

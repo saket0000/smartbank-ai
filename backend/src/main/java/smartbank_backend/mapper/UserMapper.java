@@ -1,6 +1,7 @@
 package smartbank_backend.mapper;
 
 import org.springframework.stereotype.Component;
+
 import smartbank_backend.dto.response.UserResponse;
 import smartbank_backend.entity.User;
 
@@ -16,7 +17,8 @@ public class UserMapper {
                 user.getPhoneNumber(),
                 user.getRole(),
                 user.getStatus(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                user.getUpdatedAt()
         );
     }
 }

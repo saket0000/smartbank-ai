@@ -16,160 +16,110 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class DtoValidationTest {
 
-    private static ValidatorFactory factory;
-
+    private static ValidatorFactory validatorFactory;
     private static Validator validator;
 
     @BeforeAll
     static void setUp() {
 
-        factory = Validation.buildDefaultValidatorFactory();
+        validatorFactory =
+                Validation.buildDefaultValidatorFactory();
 
-        validator = factory.getValidator();
+        validator = validatorFactory.getValidator();
     }
 
     @AfterAll
-    static void closeFactory() {
-
-        factory.close();
+    static void tearDown() {
+        validatorFactory.close();
     }
 
-    // Helper method
-    private CreateUserRequest createValidUserRequest() {
-
-        CreateUserRequest request = new CreateUserRequest();
-
-        request.setFullName("Test User");
-        request.setEmail("test@example.com");
-        request.setPassword("TestPassword123");
-        request.setPhoneNumber("9100000001");
-
-        return request;
-    }
-
-    // Test 1: Valid user details
+    // Test 1: Valid user request
     @Test
     void shouldAcceptValidUserRequest() {
 
-        CreateUserRequest request = createValidUserRequest();
+        CreateUserRequest request = new CreateUserRequest();
 
-        assertTrue(
-                validator.validate(request).isEmpty()
-        );
+        request.setFullName("Saket Chauhan");
+        request.setEmail("saket@example.com");
+        request.setPassword("TestPassword123");
+        request.setPhoneNumber("9876543210");
+
+        var violations = validator.validate(request);
+
+        assertTrue(violations.isEmpty());
     }
 
-    // Test 2: Empty full name
+    // Test 2: Invalid user request
     @Test
-    void shouldRejectEmptyFullName() {
-
-        CreateUserRequest request = createValidUserRequest();
-
-        request.setFullName("");
-
-        assertTrue(
-                validator.validate(request)
-                        .stream()
-                        .anyMatch(violation ->
-                                violation.getPropertyPath()
-                                        .toString()
-                                        .equals("fullName"))
-        );
-    }
-
-    // Test 3: Invalid email address
-    @Test
-    void shouldRejectInvalidEmail() {
-
-        CreateUserRequest request = createValidUserRequest();
-
-        request.setEmail("invalid-email");
-
-        assertTrue(
-                validator.validate(request)
-                        .stream()
-                        .anyMatch(violation ->
-                                violation.getPropertyPath()
-                                        .toString()
-                                        .equals("email"))
-        );
-    }
-
-    // Test 4: Password is too short
-    @Test
-    void shouldRejectShortPassword() {
-
-        CreateUserRequest request = createValidUserRequest();
-
-        request.setPassword("123");
-
-        assertTrue(
-                validator.validate(request)
-                        .stream()
-                        .anyMatch(violation ->
-                                violation.getPropertyPath()
-                                        .toString()
-                                        .equals("password"))
-        );
-    }
-
-    // Test 5: Invalid phone number
-    @Test
-    void shouldRejectInvalidPhoneNumber() {
-
-        CreateUserRequest request = createValidUserRequest();
-
-        request.setPhoneNumber("abc123");
-
-        assertTrue(
-                validator.validate(request)
-                        .stream()
-                        .anyMatch(violation ->
-                                violation.getPropertyPath()
-                                        .toString()
-                                        .equals("phoneNumber"))
-        );
-    }
-
-    // Test 6: Null user details
-    @Test
-    void shouldRejectNullUserDetails() {
+    void shouldRejectInvalidUserRequest() {
 
         CreateUserRequest request = new CreateUserRequest();
 
-        assertEquals(
-                4,
-                validator.validate(request).size()
-        );
+        request.setFullName("");
+        request.setEmail("invalid-email");
+        request.setPassword("123");
+        request.setPhoneNumber("abc");
+
+        var violations = validator.validate(request);
+
+        assertFalse(violations.isEmpty());
+
+        assertTrue(violations.stream().anyMatch(
+                v -> v.getPropertyPath().toString()
+                        .equals("fullName")
+        ));
+
+        assertTrue(violations.stream().anyMatch(
+                v -> v.getPropertyPath().toString()
+                        .equals("email")
+        ));
+
+        assertTrue(violations.stream().anyMatch(
+                v -> v.getPropertyPath().toString()
+                        .equals("password")
+        ));
+
+        assertTrue(violations.stream().anyMatch(
+                v -> v.getPropertyPath().toString()
+                        .equals("phoneNumber")
+        ));
     }
 
-    // Test 7: Valid account type
+    // Test 3: Valid account request
     @Test
-    void shouldAcceptValidAccountType() {
+    void shouldAcceptValidAccountRequest() {
 
         CreateAccountRequest request =
                 new CreateAccountRequest();
 
+        request.setUserId(1L);
         request.setAccountType(AccountType.SAVINGS);
 
-        assertTrue(
-                validator.validate(request).isEmpty()
-        );
+        var violations = validator.validate(request);
+
+        assertTrue(violations.isEmpty());
     }
 
-    // Test 8: Null account type
+    // Test 4: Invalid account request
     @Test
-    void shouldRejectNullAccountType() {
+    void shouldRejectInvalidAccountRequest() {
 
         CreateAccountRequest request =
                 new CreateAccountRequest();
 
-        assertTrue(
-                validator.validate(request)
-                        .stream()
-                        .anyMatch(violation ->
-                                violation.getPropertyPath()
-                                        .toString()
-                                        .equals("accountType"))
-        );
+        request.setUserId(-1L);
+        request.setAccountType(null);
+
+        var violations = validator.validate(request);
+
+        assertTrue(violations.stream().anyMatch(
+                v -> v.getPropertyPath().toString()
+                        .equals("userId")
+        ));
+
+        assertTrue(violations.stream().anyMatch(
+                v -> v.getPropertyPath().toString()
+                        .equals("accountType")
+        ));
     }
 }

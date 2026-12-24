@@ -1,13 +1,18 @@
 package smartbank_backend.dto.response;
 
-import lombok.Getter;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import smartbank_backend.enums.Role;
 import smartbank_backend.enums.UserStatus;
 
 import java.time.Instant;
 
 @Getter
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 public class UserResponse {
 
@@ -24,4 +29,6 @@ public class UserResponse {
     private UserStatus status;
 
     private Instant createdAt;
+
+    private Instant updatedAt;
 }

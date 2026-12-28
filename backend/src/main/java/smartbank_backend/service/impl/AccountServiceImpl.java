@@ -43,6 +43,8 @@ public class AccountServiceImpl implements AccountService {
             Long userId,
             CreateAccountRequest request) {
 
+        //get user == get user()
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
@@ -74,6 +76,8 @@ public class AccountServiceImpl implements AccountService {
         account.setStatus(AccountStatus.ACTIVE);
 
         Account savedAccount = accountRepository.save(account);
+
+        // call db AccountRepository.save()
 
         return accountMapper.toResponse(savedAccount);
     }

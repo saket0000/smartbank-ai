@@ -1,5 +1,7 @@
 package smartbank_backend.service.impl;
 
+import smartbank_backend.exception.InvalidRequestException;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -55,7 +57,7 @@ public class UserServiceImpl implements UserService {
         if (request.getPassword()
                 .getBytes(StandardCharsets.UTF_8).length > 72) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "Password must not exceed 72 bytes"
             );
         }

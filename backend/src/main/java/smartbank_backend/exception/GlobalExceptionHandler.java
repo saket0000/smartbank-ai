@@ -1,16 +1,20 @@
 package smartbank_backend.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.ElementKind;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.http.converter.HttpMessageNotReadableException;
+
+import org.springframework.validation.method.ParameterErrors;
 
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import smartbank_backend.dto.response.ErrorResponse;
@@ -18,6 +22,7 @@ import smartbank_backend.dto.response.ErrorResponse;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.StreamSupport;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -143,6 +148,141 @@ public class GlobalExceptionHandler {
                 "Invalid value for parameter: " + ex.getName(),
                 request,
                 Map.of()
+        );
+    }
+
+    // 9. Invalid Request
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRequest(
+            InvalidRequestException ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage(),
+                request,
+                Map.of()
+        );
+    }
+
+    // 10. Controller Method Validation Errors
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResponse> handleMethodValidation(
+            HandlerMethodValidationException ex,
+            HttpServletRequest request) {
+
+        if (ex.isForReturnValue()) {
+
+            return buildErrorResponse(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "An internal server error occurred",
+                    request,
+                    Map.of()
+            );
+        }
+
+        Map<String, String> validationErrors =
+                new LinkedHashMap<>();
+
+        ex.getParameterValidationResults().forEach(result -> {
+
+            String parameterName = result
+                    .getMethodParameter()
+                    .getParameterName();
+
+            if (parameterName == null) {
+
+                parameterName = "arg" + result
+                        .getMethodParameter()
+                        .getParameterIndex();
+            }
+
+            final String errorKey = parameterName;
+
+            if (result instanceof ParameterErrors errors) {
+
+                errors.getFieldErrors().forEach(error ->
+                        validationErrors.putIfAbsent(
+                                error.getField(),
+                                error.getDefaultMessage()
+                        )
+                );
+
+                errors.getGlobalErrors().forEach(error ->
+                        validationErrors.putIfAbsent(
+                                errorKey,
+                                error.getDefaultMessage()
+                        )
+                );
+
+            } else {
+
+                result.getResolvableErrors().forEach(error ->
+                        validationErrors.putIfAbsent(
+                                errorKey,
+                                error.getDefaultMessage()
+                        )
+                );
+            }
+        });
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Request validation failed",
+                request,
+                validationErrors
+        );
+    }
+
+    // 11. Service Level Constraint Validation
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request) {
+
+        boolean inputViolation =
+                !ex.getConstraintViolations().isEmpty()
+                        && ex.getConstraintViolations()
+                        .stream()
+                        .allMatch(violation ->
+                                StreamSupport.stream(
+                                                violation.getPropertyPath()
+                                                        .spliterator(),
+                                                false
+                                        )
+                                        .anyMatch(node ->
+                                                node.getKind()
+                                                        == ElementKind.PARAMETER
+                                                        || node.getKind()
+                                                        == ElementKind.CROSS_PARAMETER
+                                        )
+                        );
+
+        if (!inputViolation) {
+
+            return buildErrorResponse(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "An internal server error occurred",
+                    request,
+                    Map.of()
+            );
+        }
+
+        Map<String, String> validationErrors =
+                new LinkedHashMap<>();
+
+        ex.getConstraintViolations().forEach(violation ->
+                validationErrors.putIfAbsent(
+                        violation.getPropertyPath().toString(),
+                        violation.getMessage()
+                )
+        );
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Service input validation failed",
+                request,
+                validationErrors
         );
     }
 
